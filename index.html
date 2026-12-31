@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>魔法寫字召喚師 V2.3：奇幻森林友善親子版</title>
+  <title>魔法寫字召喚師</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -310,32 +310,50 @@
 
     .controls-row {
       display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
-      margin-bottom: 14px; width: 100%;
+      margin-bottom: 10px; width: 100%;
     }
     .btn-action {
       background: rgba(255,255,255,0.12);
       border: 1px solid rgba(255,255,255,0.28);
       color: #fff;
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 14px;
       font-size: 0.95rem; font-weight: 700;
       cursor: pointer;
     }
     .btn-voice { background: #2563eb; border-color: #60a5fa; }
     .btn-hint { background: #d97706; border-color: #fbbf24; }
-    .btn-demo { background: #7c3aed; border-color: #a78bfa; }
+    .btn-clear { background: #475569; border-color: #94a3b8; }
 
     .word-reveal-box {
       text-align: center;
-      font-size: 2rem; font-weight: 800; letter-spacing: 8px;
+      font-size: 1.9rem; font-weight: 800; letter-spacing: 8px;
       color: #fef08a;
-      min-height: 44px;
-      margin-bottom: 10px;
+      min-height: 40px;
+      margin-bottom: 8px;
     }
 
-    /* 鎖定手機/iPad 觸控防止滑動網頁 */
+    /* 1.5 秒自動施法倒數條 */
+    .auto-timer-wrap {
+      width: 100%;
+      max-width: 340px;
+      height: 8px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 999px;
+      margin: 0 auto 10px;
+      overflow: hidden;
+    }
+    .auto-timer-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #fef08a);
+      border-radius: 999px;
+      transition: width 0.05s linear;
+    }
+
+    /* 自由書寫畫板 */
     .writers-wrap {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
       width: 100%;
       margin-bottom: 12px;
       touch-action: none;
@@ -352,22 +370,38 @@
       user-select: none;
       overflow: hidden;
     }
-    .char-box svg {
+    .char-box canvas {
+      position: relative;
+      z-index: 2;
+      width: 100%; height: 100%;
       touch-action: none !important;
-      -webkit-user-select: none;
-      user-select: none;
       display: block;
     }
-    .char-box.active {
-      border-color: #34d399;
-      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35), 0 8px 20px rgba(0,0,0,0.35);
-    }
-    .char-box.done { border-color: #10b981; opacity: 0.9; }
     .char-box::before {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
       background:
         linear-gradient(to right, transparent 49.5%, rgba(217,119,6,0.22) 49.5%, rgba(217,119,6,0.22) 50.5%, transparent 50.5%),
         linear-gradient(to bottom, transparent 49.5%, rgba(217,119,6,0.22) 49.5%, rgba(217,119,6,0.22) 50.5%, transparent 50.5%);
+    }
+    .ghost-char {
+      position: absolute; inset: 0; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Kaiti TC", "BiauKai", "DFKai-SB", "PingFang HK", serif;
+      font-size: 165px;
+      color: rgba(148, 163, 184, 0.42);
+      pointer-events: none;
+      user-select: none;
+    }
+    .ghost-char.error-guide {
+      color: rgba(239, 68, 68, 0.28);
+    }
+    .char-box.ok {
+      border-color: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35), 0 8px 20px rgba(0,0,0,0.35);
+    }
+    .char-box.fail {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 8px 20px rgba(0,0,0,0.35);
     }
     .char-badge {
       position: absolute; top: 6px; left: 8px;
@@ -380,6 +414,7 @@
     @media (max-width: 500px) {
       .card-panel { padding: 14px; }
       .char-box { width: 150px; height: 150px; }
+      .ghost-char { font-size: 118px; }
       .btn-action { padding: 8px 12px; font-size: 0.9rem; }
     }
 
@@ -437,15 +472,15 @@
     <!-- 關卡大廳 -->
     <section class="card-panel" id="lobbyView">
       <div class="lobby-top">
-        <h2>選擇溫習關卡</h2>
+        <h2>選擇溫習關卡（可複選）</h2>
         <button class="btn-sm" id="selectAllBtn">✨ 全選</button>
       </div>
       <div class="stage-grid" id="stageGrid"></div>
       <button class="btn-primary" id="startBtn">進入奇幻森林遇怪冒險！</button>
-      <p style="text-align:center;font-size:0.85rem;color:#cbd5e1;margin:12px 0 0;" id="lobbyHint">
-        今天你可以打倒幾多隻怪魔怪!!<br/>
+      <p style="text-align:center;font-size:0.95rem;color:#fef08a;font-weight:700;margin:14px 0 0;">
+        你可以打倒幾多隻魔怪？
       </p>
-      <div class="debug-bar" id="engineStatus">⏳ 正在準備筆順驗證引擎...</div>
+      <div class="debug-bar" id="engineStatus">⏳ 正在準備字形資料引擎...</div>
     </section>
 
     <!-- 遊戲畫面 -->
@@ -484,12 +519,16 @@
         <div class="controls-row">
           <button class="btn-action btn-voice" id="speakBtn">🔊 再聽一次</button>
           <button class="btn-action btn-hint" id="toggleHintBtn">👁️ 顯示生字</button>
-          <button class="btn-action btn-demo" id="demoBtn">✏️ 示範筆順</button>
+          <button class="btn-action btn-clear" id="clearAllBtn">🧽 清除重寫</button>
         </div>
 
         <div class="word-reveal-box" id="wordRevealBox"></div>
+        <div class="auto-timer-wrap" title="停頓 1.5 秒自動施法">
+          <div class="auto-timer-fill" id="autoTimerFill"></div>
+        </div>
+
         <div class="writers-wrap" id="writersWrap"></div>
-        <div class="status-msg" id="statusMsg">聽清楚粵語讀音，寫出這個字就可以攻擊！</div>
+        <div class="status-msg" id="statusMsg">聽清楚粵語讀音，自由寫完整個詞語，停頓 1.5 秒自動施法！</div>
       </div>
     </section>
 
@@ -516,6 +555,8 @@
       var el = document.getElementById("engineStatus");
       if (el) el.textContent = "⚠️ 發生錯誤：" + msg;
     };
+
+    var AUTO_JUDGE_DELAY = 1500; // 停頓 1.5 秒自動施法判斷
 
     var STAGE_DATA = [
       { id: "K2", icon: "🌱", name: "K2", words: ["車", "巴士", "花", "女", "男", "雨", "洗手", "草", "早", "午", "玩沙"] },
@@ -547,17 +588,19 @@
     var score = 0;
     var currentWord = "";
     var hintVisible = false;
-    var writers = [];
-    var activeCharIdx = 0;
     var quizStarted = false;
+    var isJudging = false;
+
+    var charPads = [];
+    var autoTimer = null;
+    var timerRaf = null;
+    var timerStartAt = 0;
 
     function shuffle(arr) {
       var a = arr.slice();
       for (var i = a.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
-        var tmp = a[i];
-        a[i] = a[j];
-        a[j] = tmp;
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
       }
       return a;
     }
@@ -795,7 +838,43 @@
       return candidates[Math.floor(Math.random() * candidates.length)];
     }
 
+    function cancelAutoTimer() {
+      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      if (timerRaf) { cancelAnimationFrame(timerRaf); timerRaf = null; }
+      var fill = document.getElementById("autoTimerFill");
+      if (fill) fill.style.width = "0%";
+    }
+
+    function restartAutoTimer() {
+      cancelAutoTimer();
+      if (isJudging || !quizStarted) return;
+
+      var allHaveInk = charPads.every(function (p) { return p.strokes.length > 0; });
+      if (!allHaveInk) return;
+
+      timerStartAt = Date.now();
+      var fill = document.getElementById("autoTimerFill");
+
+      function tick() {
+        var elapsed = Date.now() - timerStartAt;
+        var pct = Math.min(100, (elapsed / AUTO_JUDGE_DELAY) * 100);
+        if (fill) fill.style.width = pct + "%";
+        if (elapsed < AUTO_JUDGE_DELAY) {
+          timerRaf = requestAnimationFrame(tick);
+        }
+      }
+      timerRaf = requestAnimationFrame(tick);
+
+      autoTimer = setTimeout(function () {
+        cancelAutoTimer();
+        autoJudgeAllChars();
+      }, AUTO_JUDGE_DELAY);
+    }
+
     function loadEncounter() {
+      cancelAutoTimer();
+      isJudging = false;
+
       var isBoss = (currentStep === totalStages - 1);
       if (isBoss && currentWord && bossHp < 3) {
         currentWord = getBossNextWord(currentWord);
@@ -804,7 +883,6 @@
       }
 
       hintVisible = false;
-      activeCharIdx = 0;
       quizStarted = false;
       updateHintUI();
 
@@ -864,33 +942,41 @@
       document.getElementById("quizArea").classList.remove("hidden");
 
       var msg = document.getElementById("statusMsg");
-      msg.textContent = "聽清楚粵語讀音，寫出這個字就可以攻擊！";
+      msg.textContent = "聽清楚粵語讀音，自由寫完整個詞語，停頓 1.5 秒自動施法！";
       msg.className = "status-msg";
 
-      renderWriters();
+      renderFreePads();
       setTimeout(function () { speakCantonese(currentWord); }, 350);
     }
 
     function updateHintUI() {
       document.getElementById("wordRevealBox").textContent = hintVisible ? currentWord : "";
       document.getElementById("toggleHintBtn").textContent = hintVisible ? "🙈 隱藏生字" : "👁️ 顯示生字";
+      charPads.forEach(function (p) {
+        if (hintVisible) {
+          p.ghostEl.classList.remove("hidden");
+          p.ghostEl.classList.remove("error-guide");
+        } else if (!p.boxEl.classList.contains("fail")) {
+          p.ghostEl.classList.add("hidden");
+        }
+      });
     }
 
-    function getWriterSize() {
+    function getPadSize() {
       return window.innerWidth <= 500 ? 150 : 210;
     }
 
-    function renderWriters() {
+    function renderFreePads() {
       var wrap = document.getElementById("writersWrap");
       wrap.innerHTML = "";
-      writers = [];
+      charPads = [];
 
-      var size = getWriterSize();
+      var size = getPadSize();
       var chars = currentWord.split("");
+
       chars.forEach(function (ch, idx) {
         var box = document.createElement("div");
-        box.className = "char-box" + (idx === 0 ? " active" : "");
-        box.id = "char-box-" + idx;
+        box.className = "char-box";
         box.style.width = size + "px";
         box.style.height = size + "px";
 
@@ -898,75 +984,264 @@
         badge.className = "char-badge";
         badge.textContent = "第 " + (idx + 1) + " 字";
         box.appendChild(badge);
+
+        var ghost = document.createElement("div");
+        ghost.className = "ghost-char" + (hintVisible ? "" : " hidden");
+        ghost.textContent = ch;
+        box.appendChild(ghost);
+
+        var canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        box.appendChild(canvas);
         wrap.appendChild(box);
 
-        box.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+        var ctx = canvas.getContext("2d");
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = window.innerWidth <= 500 ? 10 : 12;
 
-        if (typeof window.HanziWriter === "undefined") {
-          var msg = document.getElementById("statusMsg");
-          msg.textContent = "⚠️ 筆順驗證引擎尚未載入，請確認已用 Safari 開啟並連接 Wi-Fi。";
-          msg.className = "status-msg err";
+        var pad = {
+          ch: ch,
+          size: size,
+          canvas: canvas,
+          ctx: ctx,
+          boxEl: box,
+          ghostEl: ghost,
+          strokes: [],
+          drawing: false,
+          curStroke: null
+        };
+
+        function getPos(e) {
+          var rect = canvas.getBoundingClientRect();
+          var clientX = e.clientX;
+          var clientY = e.clientY;
+          if (e.touches && e.touches.length > 0) {
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+          }
+          return {
+            x: ((clientX - rect.left) / rect.width) * canvas.width,
+            y: ((clientY - rect.top) / rect.height) * canvas.height
+          };
+        }
+
+        function startDraw(e) {
+          if (isJudging) return;
+          e.preventDefault();
+          cancelAutoTimer();
+          pad.boxEl.classList.remove("fail", "ok");
+          var pt = getPos(e);
+          pad.drawing = true;
+          pad.curStroke = [pt];
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+          ctx.stroke();
+        }
+
+        function moveDraw(e) {
+          if (!pad.drawing || isJudging) return;
+          e.preventDefault();
+          var pt = getPos(e);
+          pad.curStroke.push(pt);
+          ctx.lineTo(pt.x, pt.y);
+          ctx.stroke();
+        }
+
+        function endDraw(e) {
+          if (!pad.drawing) return;
+          e.preventDefault();
+          pad.drawing = false;
+          if (pad.curStroke && pad.curStroke.length > 0) {
+            pad.strokes.push(pad.curStroke);
+          }
+          pad.curStroke = null;
+          restartAutoTimer();
+        }
+
+        if (window.PointerEvent) {
+          canvas.addEventListener("pointerdown", startDraw);
+          canvas.addEventListener("pointermove", moveDraw);
+          canvas.addEventListener("pointerup", endDraw);
+          canvas.addEventListener("pointercancel", endDraw);
+          canvas.addEventListener("pointerleave", endDraw);
+        } else {
+          canvas.addEventListener("touchstart", startDraw, { passive: false });
+          canvas.addEventListener("touchmove", moveDraw, { passive: false });
+          canvas.addEventListener("touchend", endDraw, { passive: false });
+          canvas.addEventListener("mousedown", startDraw);
+          canvas.addEventListener("mousemove", moveDraw);
+          canvas.addEventListener("mouseup", endDraw);
+        }
+
+        charPads.push(pad);
+      });
+    }
+
+    function clearAllPads() {
+      cancelAutoTimer();
+      isJudging = false;
+      charPads.forEach(function (p) {
+        p.strokes = [];
+        p.ctx.clearRect(0, 0, p.canvas.width, p.canvas.height);
+        p.boxEl.classList.remove("ok", "fail");
+        if (!hintVisible) p.ghostEl.classList.add("hidden");
+        p.ghostEl.classList.remove("error-guide");
+      });
+      var msg = document.getElementById("statusMsg");
+      msg.textContent = "已清除，再寫一次吧！寫完停頓 1.5 秒自動施法～";
+      msg.className = "status-msg";
+    }
+
+    function evaluatePadCanvas(pad) {
+      return new Promise(function (resolve) {
+        var W = 64, H = 64;
+
+        var uCanvas = document.createElement("canvas");
+        uCanvas.width = W; uCanvas.height = H;
+        var uCtx = uCanvas.getContext("2d");
+        uCtx.drawImage(pad.canvas, 0, 0, W, H);
+        var uData = uCtx.getImageData(0, 0, W, H).data;
+
+        var uMinX = W, uMaxX = -1, uMinY = H, uMaxY = -1, uCount = 0;
+        for (var y = 0; y < H; y++) {
+          for (var x = 0; x < W; x++) {
+            if (uData[(y * W + x) * 4 + 3] > 60) {
+              uCount++;
+              if (x < uMinX) uMinX = x;
+              if (x > uMaxX) uMaxX = x;
+              if (y < uMinY) uMinY = y;
+              if (y > uMaxY) uMaxY = y;
+            }
+          }
+        }
+        if (uCount < 18 || uMaxX < uMinX) {
+          resolve({ pass: false, reason: "太少筆畫了喔" });
           return;
         }
 
-        try {
-          var writer = window.HanziWriter.create(box, ch, {
-            width: size,
-            height: size,
-            padding: 14,
-            showCharacter: false,
-            showOutline: hintVisible,
-            strokeColor: "#1e293b",
-            outlineColor: "#cbd5e1",
-            highlightColor: "#f59e0b",
-            drawingWidth: window.innerWidth <= 500 ? 14 : 18,
-            leniency: 2.5,
-            acceptBackwardsStrokes: true,
-            showHintAfterMisses: 2
+        var tCanvas = document.createElement("canvas");
+        tCanvas.width = W; tCanvas.height = H;
+        var tCtx = tCanvas.getContext("2d");
+        tCtx.fillStyle = "#000";
+        tCtx.textAlign = "center";
+        tCtx.textBaseline = "middle";
+        tCtx.font = "54px 'Kaiti TC', 'BiauKai', 'DFKai-SB', 'PingFang HK', serif";
+        tCtx.fillText(pad.ch, W / 2, H / 2 + 2);
+        var tData = tCtx.getImageData(0, 0, W, H).data;
+
+        var tMinX = W, tMaxX = -1, tMinY = H, tMaxY = -1;
+        for (var ty = 0; ty < H; ty++) {
+          for (var tx = 0; tx < W; tx++) {
+            if (tData[(ty * W + tx) * 4 + 3] > 60) {
+              if (tx < tMinX) tMinX = tx;
+              if (tx > tMaxX) tMaxX = tx;
+              if (ty < tMinY) tMinY = ty;
+              if (ty > tMaxY) tMaxY = ty;
+            }
+          }
+        }
+
+        function normalizeMask(srcCanvas, minX, minY, maxX, maxY) {
+          var norm = document.createElement("canvas");
+          norm.width = W; norm.height = H;
+          var nCtx = norm.getContext("2d");
+          var bw = Math.max(1, maxX - minX + 1);
+          var bh = Math.max(1, maxY - minY + 1);
+          var scale = Math.min(46 / bw, 46 / bh);
+          var dw = bw * scale;
+          var dh = bh * scale;
+          nCtx.drawImage(srcCanvas, minX, minY, bw, bh, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          var d = nCtx.getImageData(0, 0, W, H).data;
+          var mask = new Uint8Array(W * H);
+          for (var i = 0; i < W * H; i++) {
+            if (d[i * 4 + 3] > 50) mask[i] = 1;
+          }
+          return mask;
+        }
+
+        function dilate(mask, r) {
+          var out = new Uint8Array(W * H);
+          for (var yy = 0; yy < H; yy++) {
+            for (var xx = 0; xx < W; xx++) {
+              if (!mask[yy * W + xx]) continue;
+              for (var dy = -r; dy <= r; dy++) {
+                var ny = yy + dy;
+                if (ny < 0 || ny >= H) continue;
+                for (var dx = -r; dx <= r; dx++) {
+                  var nx = xx + dx;
+                  if (nx >= 0 && nx < W) out[ny * W + nx] = 1;
+                }
+              }
+            }
+          }
+          return out;
+        }
+
+        var uMask = normalizeMask(uCanvas, uMinX, uMinY, uMaxX, uMaxY);
+        var tMask = normalizeMask(tCanvas, tMinX, tMinY, tMaxX, tMaxY);
+        var uDil = dilate(uMask, 2);
+        var tDil = dilate(tMask, 2);
+
+        var tHits = 0, tTotal = 0, uHits = 0, uTotal = 0;
+        for (var k = 0; k < W * H; k++) {
+          if (tMask[k]) { tTotal++; if (uDil[k]) tHits++; }
+          if (uMask[k]) { uTotal++; if (tDil[k]) uHits++; }
+        }
+        var recall = tTotal ? tHits / tTotal : 0;
+        var precision = uTotal ? uHits / uTotal : 0;
+        var f1 = (recall + precision) ? (2 * recall * precision) / (recall + precision) : 0;
+
+        if (window.HanziWriter && typeof window.HanziWriter.loadCharacterData === "function") {
+          window.HanziWriter.loadCharacterData(pad.ch).then(function (data) {
+            var expected = (data && data.strokes) ? data.strokes.length : pad.strokes.length;
+            var sCount = pad.strokes.length;
+            var strokeOk = sCount >= Math.max(1, Math.floor(expected * 0.5)) && sCount <= expected + 4;
+            var pass = strokeOk && recall >= 0.36 && precision >= 0.34 && f1 >= 0.38;
+            resolve({ pass: pass, f1: Math.round(f1 * 100) });
+          }).catch(function () {
+            resolve({ pass: recall >= 0.38 && precision >= 0.36 && f1 >= 0.40, f1: Math.round(f1 * 100) });
           });
-          writers.push(writer);
-        } catch (err) {
-          var m = document.getElementById("statusMsg");
-          m.textContent = "無法載入「" + ch + "」的筆順資料。";
-          m.className = "status-msg err";
+        } else {
+          resolve({ pass: recall >= 0.38 && precision >= 0.36 && f1 >= 0.40, f1: Math.round(f1 * 100) });
         }
       });
-
-      if (writers.length > 0) startCharQuiz(0);
     }
 
-    function startCharQuiz(idx) {
-      if (!writers[idx]) return;
-      activeCharIdx = idx;
-      var boxes = document.querySelectorAll(".char-box");
-      for (var i = 0; i < boxes.length; i++) {
-        boxes[i].classList.toggle("active", i === idx);
-      }
+    function autoJudgeAllChars() {
+      if (isJudging) return;
+      isJudging = true;
 
-      writers[idx].quiz({
-        onMistake: function () {
-          playTone(220, 0.14, "sine");
-          var msg = document.getElementById("statusMsg");
-          msg.textContent = "這筆位置差了一點喔，再試試看！（不扣血）";
-          msg.className = "status-msg err";
-        },
-        onCorrectStroke: function () {
-          playTone(580, 0.08, "sine");
-          var msg = document.getElementById("statusMsg");
-          msg.textContent = "很棒！繼續下一筆～";
-          msg.className = "status-msg";
-        },
-        onComplete: function () {
-          var doneBox = document.getElementById("char-box-" + idx);
-          if (doneBox) doneBox.classList.add("done");
-          if (idx + 1 < writers.length) {
-            var msg = document.getElementById("statusMsg");
-            msg.textContent = "寫得好！繼續寫下一個字～";
-            msg.className = "status-msg";
-            startCharQuiz(idx + 1);
+      var msg = document.getElementById("statusMsg");
+      msg.textContent = "✨ 魔法判斷中...";
+      msg.className = "status-msg";
+
+      Promise.all(charPads.map(function (p) { return evaluatePadCanvas(p); })).then(function (results) {
+        var allPass = true;
+        results.forEach(function (res, i) {
+          var p = charPads[i];
+          if (res.pass) {
+            p.boxEl.classList.add("ok");
+            p.boxEl.classList.remove("fail");
           } else {
-            onWordSuccess();
+            allPass = false;
+            p.boxEl.classList.add("fail");
+            p.boxEl.classList.remove("ok");
+            p.ghostEl.classList.remove("hidden");
+            p.ghostEl.classList.add("error-guide");
           }
+        });
+
+        if (allPass) {
+          onWordSuccess();
+        } else {
+          playTone(220, 0.16, "sawtooth");
+          msg.textContent = "差一點點喔！底層有淡淡的正確字形，按「清除重寫」再試一次！";
+          msg.className = "status-msg err";
+          isJudging = false;
         }
       });
     }
@@ -1029,10 +1304,10 @@
       s.src = "https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js";
       s.async = true;
       s.onload = function () {
-        status.textContent = "✅ 筆順驗證引擎已就緒，可以開始冒險！";
+        status.textContent = "✅ 字形資料引擎已就緒，可以開始自由默寫冒險！";
       };
       s.onerror = function () {
-        status.textContent = "⚠️ 無法連線載入筆順引擎（請確認已用 Safari 開啟且 Wi-Fi 正常）";
+        status.textContent = "⚠️ 無法連線載入字形引擎（仍可離線使用基本字形比對）";
       };
       document.body.appendChild(s);
     }
@@ -1066,6 +1341,7 @@
       document.getElementById("startBtn").onclick = startAdventure;
       document.getElementById("playAgainBtn").onclick = startAdventure;
       document.getElementById("backLobbyBtn").onclick = function () {
+        cancelAutoTimer();
         document.getElementById("gameView").classList.add("hidden");
         document.getElementById("victoryView").classList.add("hidden");
         document.getElementById("backLobbyBtn").classList.add("hidden");
@@ -1075,18 +1351,8 @@
       document.getElementById("toggleHintBtn").onclick = function () {
         hintVisible = !hintVisible;
         updateHintUI();
-        writers.forEach(function (w) {
-          if (hintVisible) w.showOutline();
-          else w.hideOutline();
-        });
       };
-      document.getElementById("demoBtn").onclick = function () {
-        var w = writers[activeCharIdx];
-        if (!w) return;
-        w.animateCharacter({
-          onComplete: function () { startCharQuiz(activeCharIdx); }
-        });
-      };
+      document.getElementById("clearAllBtn").onclick = clearAllPads;
       document.getElementById("closeModalBtn").onclick = function () {
         document.getElementById("previewModal").classList.add("hidden");
       };
