@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>魔法寫字召喚師 V2.1：奇幻森林光束與星星爆炸版</title>
+  <title>魔法寫字召喚師 V2.3：奇幻森林友善親子版</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -82,7 +82,7 @@
 
     .stage-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
       gap: 12px;
       margin-bottom: 18px;
     }
@@ -142,7 +142,7 @@
     /* 奇幻森林互動場景 */
     .forest-scene {
       width: 100%;
-      min-height: 225px;
+      min-height: 215px;
       border-radius: 24px;
       border: 2px solid rgba(167, 243, 208, 0.35);
       background: linear-gradient(180deg, #0d2b24 0%, #194737 58%, #2e2016 100%);
@@ -185,7 +185,6 @@
       gap: 12px;
     }
 
-    /* 發光漂浮魔杖 */
     .wand-wrap {
       display: flex;
       flex-direction: column;
@@ -196,13 +195,11 @@
       user-select: none;
     }
     .wand-sprite {
-      font-size: 3.7rem;
+      font-size: 3.5rem;
       filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.85));
       transition: transform 0.2s;
     }
-    .wand-wrap:active .wand-sprite {
-      transform: scale(0.92);
-    }
+    .wand-wrap:active .wand-sprite { transform: scale(0.92); }
     .wand-cast {
       animation: none !important;
       transform: translateX(46px) rotate(32deg) scale(1.24);
@@ -212,7 +209,6 @@
       50% { transform: translateY(-10px) rotate(6deg); }
     }
 
-    /* 魔法光束特效 */
     .magic-beam {
       position: absolute;
       height: 16px;
@@ -230,7 +226,6 @@
       100% { transform: scaleX(1); opacity: 0; }
     }
 
-    /* 星星爆炸粒子 */
     .star-particle {
       position: absolute;
       pointer-events: none;
@@ -240,20 +235,14 @@
       animation: starBurst 0.85s cubic-bezier(0.12, 0.82, 0.28, 1) forwards;
     }
     @keyframes starBurst {
-      0% {
-        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
-        opacity: 1;
-      }
-      70% {
-        opacity: 1;
-      }
+      0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+      70% { opacity: 1; }
       100% {
         transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));
         opacity: 0;
       }
     }
 
-    /* 可點擊且會移動的怪獸 */
     .monster-wrap {
       display: flex;
       flex-direction: column;
@@ -274,7 +263,7 @@
       75% { transform: translateX(0px) translateY(-6px); }
     }
     .monster-sprite {
-      font-size: 4.5rem;
+      font-size: 4.3rem;
       filter: drop-shadow(0 8px 12px rgba(0,0,0,0.5));
       transition: transform 0.2s;
     }
@@ -305,7 +294,7 @@
       position: absolute; inset: 0; z-index: 9;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       background: rgba(0,0,0,0.52);
-      font-size: 1.35rem; font-weight: 800; color: #fef08a;
+      font-size: 1.3rem; font-weight: 800; color: #fef08a;
       text-shadow: 0 2px 10px rgba(0,0,0,0.7);
       pointer-events: none;
     }
@@ -329,7 +318,7 @@
       color: #fff;
       padding: 10px 16px;
       border-radius: 14px;
-      font-size: 1rem; font-weight: 700;
+      font-size: 0.95rem; font-weight: 700;
       cursor: pointer;
     }
     .btn-voice { background: #2563eb; border-color: #60a5fa; }
@@ -344,10 +333,12 @@
       margin-bottom: 10px;
     }
 
+    /* 鎖定手機/iPad 觸控防止滑動網頁 */
     .writers-wrap {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
       width: 100%;
       margin-bottom: 12px;
+      touch-action: none;
     }
     .char-box {
       position: relative;
@@ -356,8 +347,16 @@
       border: 4px solid #f59e0b;
       border-radius: 18px;
       box-shadow: inset 0 0 0 2px rgba(245, 158, 11, 0.25), 0 8px 20px rgba(0,0,0,0.35);
-      touch-action: none;
+      touch-action: none !important;
+      -webkit-user-select: none;
+      user-select: none;
       overflow: hidden;
+    }
+    .char-box svg {
+      touch-action: none !important;
+      -webkit-user-select: none;
+      user-select: none;
+      display: block;
     }
     .char-box.active {
       border-color: #34d399;
@@ -376,6 +375,12 @@
       background: rgba(254, 243, 199, 0.92);
       padding: 2px 7px; border-radius: 999px;
       z-index: 3; pointer-events: none;
+    }
+
+    @media (max-width: 500px) {
+      .card-panel { padding: 14px; }
+      .char-box { width: 150px; height: 150px; }
+      .btn-action { padding: 8px 12px; font-size: 0.9rem; }
     }
 
     .status-msg {
@@ -425,7 +430,7 @@
 
   <div class="app">
     <header>
-      <div class="title">🪄 魔法寫字召喚師 V2.1</div>
+      <div class="title">🪄 魔法寫字召喚師 V2.3</div>
       <button class="btn-sm hidden" id="backLobbyBtn">↩ 返回關卡</button>
     </header>
 
@@ -437,9 +442,9 @@
       </div>
       <div class="stage-grid" id="stageGrid"></div>
       <button class="btn-primary" id="startBtn">進入奇幻森林遇怪冒險！</button>
-      <p style="text-align:center;font-size:0.85rem;color:#cbd5e1;margin:12px 0 0;">
-        隨機抽選 10 關（最後一關為大 BOSS，需連續寫對 3 個字）<br/>
-        語音：粵語聽寫｜點擊卡片右上角「?」可預覽字庫
+      <p style="text-align:center;font-size:0.85rem;color:#cbd5e1;margin:12px 0 0;" id="lobbyHint">
+        選多少字就出多少題（不重複，上限 10 關）；最後一關大 BOSS 累積完成 3 個字即可打倒<br/>
+        語音：粵語聽寫｜請使用 Safari / Chrome 開啟檔案
       </p>
       <div class="debug-bar" id="engineStatus">⏳ 正在準備筆順驗證引擎...</div>
     </section>
@@ -447,7 +452,7 @@
     <!-- 遊戲畫面 -->
     <section class="card-panel hidden" id="gameView">
       <div class="progress-bar">
-        <span id="stageProgress">第 1 / 10 關</span>
+        <span id="stageProgress">第 1 / 7 關</span>
         <span id="scoreText">⭐ 0</span>
       </div>
 
@@ -485,7 +490,7 @@
 
         <div class="word-reveal-box" id="wordRevealBox"></div>
         <div class="writers-wrap" id="writersWrap"></div>
-        <div class="status-msg" id="statusMsg">聽清楚粵語讀音，依筆順寫出這個字！</div>
+        <div class="status-msg" id="statusMsg">聽清楚粵語讀音，寫出這個字就可以攻擊！</div>
       </div>
     </section>
 
@@ -534,8 +539,10 @@
 
     var SUMMONS = ["🔥 小火龍", "⚡ 閃電精靈", "💧 水晶海龜", "🌿 森林貓頭鷹", "🌟 星星獨角獸", "❄️ 冰雪鳳凰"];
 
-    var selectedStageIds = ["K2", "K3-1"];
-    var sessionPool = [];
+    var selectedStageIds = ["K3-1"];
+    var sessionQueue = [];
+    var allPool = [];
+    var totalStages = 7;
     var currentStep = 0;
     var bossHp = 3;
     var score = 0;
@@ -545,7 +552,17 @@
     var activeCharIdx = 0;
     var quizStarted = false;
 
-    // 共用 AudioContext（避免 iPad Safari 多次建立失效）
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+      }
+      return a;
+    }
+
     var audioCtx = null;
     function getAudioCtx() {
       try {
@@ -554,9 +571,7 @@
         if (!audioCtx) audioCtx = new AC();
         if (audioCtx.state === "suspended") audioCtx.resume();
         return audioCtx;
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function initFireflies() {
@@ -590,7 +605,6 @@
       } catch (e) {}
     }
 
-    // 魔杖揮動音效（Whoosh 掃頻 + 星星叮咚）
     function playWandWhoosh() {
       try {
         var ctx = getAudioCtx();
@@ -622,13 +636,11 @@
         noise.start();
         noise.stop(ctx.currentTime + dur);
 
-        // 加上一點點魔法晶亮高音
         setTimeout(function () { playTone(1046, 0.14, "triangle"); }, 70);
         setTimeout(function () { playTone(1318, 0.18, "sine"); }, 140);
       } catch (e) {}
     }
 
-    // 魔法光束特效：從魔杖射向怪獸
     function shootMagicBeam() {
       var scene = document.getElementById("forestScene");
       var wand = document.getElementById("wandEl");
@@ -660,7 +672,6 @@
       }, 500);
     }
 
-    // 星星爆炸粒子特效
     function spawnStarExplosion(count) {
       var scene = document.getElementById("forestScene");
       var monster = document.getElementById("monsterEl");
@@ -695,7 +706,6 @@
       }
     }
 
-    // 僅粵語（zh-HK）
     function speakCantonese(text) {
       try {
         if (!("speechSynthesis" in window)) return;
@@ -764,7 +774,10 @@
       });
       if (pool.length === 0) return;
 
-      sessionPool = pool;
+      allPool = shuffle(pool);
+      totalStages = Math.min(allPool.length, 10);
+      sessionQueue = allPool.slice(0, totalStages);
+
       currentStep = 0;
       bossHp = 3;
       score = 0;
@@ -777,21 +790,28 @@
       loadEncounter();
     }
 
-    function pickRandomWord() {
-      return sessionPool[Math.floor(Math.random() * sessionPool.length)];
+    function getBossNextWord(excludeWord) {
+      var candidates = allPool.filter(function (w) { return w !== excludeWord; });
+      if (candidates.length === 0) return allPool[0];
+      return candidates[Math.floor(Math.random() * candidates.length)];
     }
 
     function loadEncounter() {
-      var isBoss = currentStep >= 9;
-      currentWord = pickRandomWord();
+      var isBoss = (currentStep === totalStages - 1);
+      if (isBoss && currentWord && bossHp < 3) {
+        currentWord = getBossNextWord(currentWord);
+      } else {
+        currentWord = sessionQueue[currentStep];
+      }
+
       hintVisible = false;
       activeCharIdx = 0;
       quizStarted = false;
       updateHintUI();
 
       document.getElementById("stageProgress").textContent = isBoss
-        ? "🔥 最終大 BOSS 戰！"
-        : "第 " + (currentStep + 1) + " / 10 關";
+        ? "🔥 第 " + (currentStep + 1) + " / " + totalStages + " 關（最終大 BOSS！）"
+        : "第 " + (currentStep + 1) + " / " + totalStages + " 關";
       document.getElementById("scoreText").textContent = "⭐ " + score;
 
       var forest = document.getElementById("forestScene");
@@ -802,7 +822,7 @@
       monsterEl.classList.add("patrol");
       monsterEl.classList.remove("hit-anim");
       tapBubble.classList.remove("hidden");
-      tapBubble.textContent = isBoss ? "👆 點擊巨龍挑戰連擊！" : "👆 點怪獸開始施法！";
+      tapBubble.textContent = isBoss ? "👆 點擊巨龍挑戰（累積 3 字打倒牠！）" : "👆 點怪獸開始施法！";
 
       if (isBoss) {
         forest.classList.add("boss-mode");
@@ -845,7 +865,7 @@
       document.getElementById("quizArea").classList.remove("hidden");
 
       var msg = document.getElementById("statusMsg");
-      msg.textContent = "聽清楚粵語讀音，依筆順寫出這個字打倒怪獸！";
+      msg.textContent = "聽清楚粵語讀音，寫出這個字就可以攻擊！";
       msg.className = "status-msg";
 
       renderWriters();
@@ -857,41 +877,52 @@
       document.getElementById("toggleHintBtn").textContent = hintVisible ? "🙈 隱藏生字" : "👁️ 顯示生字";
     }
 
+    function getWriterSize() {
+      return window.innerWidth <= 500 ? 150 : 210;
+    }
+
     function renderWriters() {
       var wrap = document.getElementById("writersWrap");
       wrap.innerHTML = "";
       writers = [];
 
+      var size = getWriterSize();
       var chars = currentWord.split("");
       chars.forEach(function (ch, idx) {
         var box = document.createElement("div");
         box.className = "char-box" + (idx === 0 ? " active" : "");
         box.id = "char-box-" + idx;
+        box.style.width = size + "px";
+        box.style.height = size + "px";
+
         var badge = document.createElement("div");
         badge.className = "char-badge";
         badge.textContent = "第 " + (idx + 1) + " 字";
         box.appendChild(badge);
         wrap.appendChild(box);
 
+        box.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+
         if (typeof window.HanziWriter === "undefined") {
           var msg = document.getElementById("statusMsg");
-          msg.textContent = "⚠️ 筆順驗證引擎尚未載入，請確認 iPad 已連接 Wi-Fi 後重新整理。";
+          msg.textContent = "⚠️ 筆順驗證引擎尚未載入，請確認已用 Safari 開啟並連接 Wi-Fi。";
           msg.className = "status-msg err";
           return;
         }
 
         try {
           var writer = window.HanziWriter.create(box, ch, {
-            width: 210,
-            height: 210,
-            padding: 16,
+            width: size,
+            height: size,
+            padding: 14,
             showCharacter: false,
             showOutline: hintVisible,
             strokeColor: "#1e293b",
             outlineColor: "#cbd5e1",
             highlightColor: "#f59e0b",
-            drawingWidth: 18,
-            leniency: 1.5,
+            drawingWidth: window.innerWidth <= 500 ? 14 : 18,
+            leniency: 2.5,
+            acceptBackwardsStrokes: true,
             showHintAfterMisses: 2
           });
           writers.push(writer);
@@ -915,19 +946,16 @@
 
       writers[idx].quiz({
         onMistake: function () {
-          playTone(220, 0.16, "sawtooth");
+          playTone(220, 0.14, "sine");
           var msg = document.getElementById("statusMsg");
-          msg.textContent = "這筆不對喔，再試一次！";
+          msg.textContent = "這筆位置差了一點喔，再試試看！（不扣血）";
           msg.className = "status-msg err";
-
-          if (currentStep >= 9 && bossHp < 3) {
-            bossHp = 3;
-            document.getElementById("bossHp").textContent = "❤️❤️❤️";
-            msg.textContent = "寫錯中斷連擊！巨龍 BOSS 回滿血了，再來一次！";
-          }
         },
         onCorrectStroke: function () {
           playTone(580, 0.08, "sine");
+          var msg = document.getElementById("statusMsg");
+          msg.textContent = "很棒！繼續下一筆～";
+          msg.className = "status-msg";
         },
         onComplete: function () {
           var doneBox = document.getElementById("char-box-" + idx);
@@ -972,7 +1000,7 @@
         monster.classList.remove("hit-anim");
         banner.classList.add("hidden");
 
-        if (currentStep >= 9) {
+        if (currentStep === totalStages - 1) {
           bossHp -= 1;
           document.getElementById("bossHp").textContent = "❤️".repeat(bossHp) + "🖤".repeat(3 - bossHp);
           if (bossHp <= 0) {
@@ -1005,7 +1033,7 @@
         status.textContent = "✅ 筆順驗證引擎已就緒，可以開始冒險！";
       };
       s.onerror = function () {
-        status.textContent = "⚠️ 無法連線載入筆順引擎（請確認 Wi-Fi 正常）";
+        status.textContent = "⚠️ 無法連線載入筆順引擎（請確認已用 Safari 開啟且 Wi-Fi 正常）";
       };
       document.body.appendChild(s);
     }
@@ -1020,7 +1048,6 @@
         if (!quizStarted) {
           engageMonster();
         } else {
-          // 答題中點擊魔杖：發射光束特效 + 揮動音效 + 重聽一次
           var wandEl = document.getElementById("wandEl");
           playWandWhoosh();
           wandEl.classList.add("wand-cast");
